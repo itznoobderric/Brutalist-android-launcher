@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -45,10 +47,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -64,6 +68,7 @@ import com.brutallauncher.data.AppInfo
 import com.brutallauncher.ui.components.BrutalButton
 import com.brutallauncher.ui.components.BrutalPressBox
 import com.brutallauncher.ui.components.BrutalSurface
+import com.brutallauncher.ui.components.dotGrid
 import com.brutallauncher.ui.theme.BrutalTokens
 import com.brutallauncher.util.SystemIntents
 import kotlinx.coroutines.delay
@@ -199,17 +204,17 @@ fun AppDrawerOverlay(
             .fillMaxSize()
             .onSizeChanged { containerHeightPx = it.height.coerceAtLeast(1) }
     ) {
+        // Shutter wipe: black edge, then pink, then the real drawer content.
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
                     val p = drawerProgress.value
-                    val wipeProgress = (p * 1.45f).coerceIn(0f, 1f)
+                    val wipeProgress = (p * 1.9f).coerceIn(0f, 1f)
                     translationY = (1f - wipeProgress) * containerHeightPx
                     alpha = if (p > 0.001f && p < 0.999f) 1f else 0f
                 }
-                .background(BrutalTokens.AccentPink)
-                .border(BrutalTokens.BorderWidth, BrutalTokens.BorderAndTextColor)
+                .background(BrutalTokens.BorderAndTextColor)
         )
 
         Box(
@@ -217,10 +222,23 @@ fun AppDrawerOverlay(
                 .fillMaxSize()
                 .graphicsLayer {
                     val p = drawerProgress.value
-                    val contentProgress = ((p - 0.14f) / 0.86f).coerceIn(0f, 1f)
+                    val wipeProgress = (p * 1.55f).coerceIn(0f, 1f)
+                    translationY = (1f - wipeProgress) * containerHeightPx
+                    alpha = if (p > 0.001f && p < 0.999f) 1f else 0f
+                }
+                .background(BrutalTokens.AccentPink)
+        )
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val p = drawerProgress.value
+                    val contentProgress = ((p - 0.16f) / 0.84f).coerceIn(0f, 1f)
                     translationY = (1f - contentProgress) * containerHeightPx
                 }
                 .background(BrutalTokens.BackgroundColor)
+                .dotGrid()
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .imePadding()
@@ -249,25 +267,49 @@ fun AppDrawerOverlay(
                                 }
                             )
                         }
-                        .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp)
+                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            text = if (showHiddenOnly) "HIDDEN APPS" else "ALL APPS",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = BrutalTokens.BorderAndTextColor
-                        )
+                        Column {
+                            Box(
+                                modifier = Modifier
+                                    .graphicsLayer { rotationZ = -2f }
+                                    .background(
+                                        if (showHiddenOnly) BrutalTokens.AccentPink
+                                        else BrutalTokens.AccentYellow
+                                    )
+                                    .border(
+                                        BrutalTokens.BorderWidth,
+                                        BrutalTokens.BorderAndTextColor
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = if (showHiddenOnly) "HIDDEN" else "APPS",
+                                    style = MaterialTheme.typography.headlineLarge,
+                                    color = BrutalTokens.BorderAndTextColor,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "${apps.size} ${if (apps.size == 1) "ENTRY" else "ENTRIES"} / HOLD FOR OPTIONS",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BrutalTokens.BorderAndTextColor
+                            )
+                        }
                         if (hiddenCount > 0) {
                             BrutalButton(
-                                text = if (showHiddenOnly) "BACK" else "HIDDEN ($hiddenCount)",
+                                text = if (showHiddenOnly) "BACK" else "HIDDEN $hiddenCount",
                                 fillColor = BrutalTokens.AccentBlue,
                                 onClick = onToggleShowHidden,
                                 modifier = Modifier
-                                    .width(126.dp)
+                                    .width(112.dp)
                                     .height(42.dp),
                                 minHeight = 42.dp,
                                 textStyle = MaterialTheme.typography.labelMedium
@@ -275,7 +317,7 @@ fun AppDrawerOverlay(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
                     BrutalSearchField(
                         query = searchQuery,
@@ -306,7 +348,7 @@ fun AppDrawerOverlay(
                         ) {
                             BrutalSurface(fillColor = BrutalTokens.AccentYellow) {
                                 Text(
-                                    text = "NO MATCHING APPS",
+                                    text = "NOTHING FOUND",
                                     style = MaterialTheme.typography.titleMedium,
                                     color = BrutalTokens.BorderAndTextColor,
                                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
@@ -325,27 +367,45 @@ fun AppDrawerOverlay(
                                 top = 4.dp,
                                 bottom = 28.dp
                             ),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             sections.forEach { (letter, sectionApps) ->
                                 stickyHeader(key = "header_$letter") {
-                                    Box(
+                                    Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .background(BrutalTokens.BackgroundColor)
-                                            .padding(vertical = 4.dp)
+                                            .padding(vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .background(BrutalTokens.BorderAndTextColor)
-                                                .padding(horizontal = 12.dp, vertical = 4.dp)
+                                                .background(BrutalTokens.accentForLetter(letter))
+                                                .border(
+                                                    BrutalTokens.BorderWidth,
+                                                    BrutalTokens.BorderAndTextColor
+                                                )
+                                                .padding(horizontal = 14.dp, vertical = 2.dp)
                                         ) {
                                             Text(
                                                 text = letter.toString(),
-                                                style = MaterialTheme.typography.titleMedium,
-                                                color = BrutalTokens.InverseTextColor
+                                                style = MaterialTheme.typography.headlineMedium,
+                                                color = BrutalTokens.BorderAndTextColor
                                             )
                                         }
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(4.dp)
+                                                .background(BrutalTokens.BorderAndTextColor)
+                                        )
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Text(
+                                            text = sectionApps.size.toString().padStart(2, '0'),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = BrutalTokens.BorderAndTextColor
+                                        )
                                     }
                                 }
 
@@ -354,11 +414,10 @@ fun AppDrawerOverlay(
                                     key = { _, app -> app.packageName }
                                 ) { _, app ->
                                     val globalIdx = appGlobalIndex[app.packageName] ?: 0
-                                    val fillColor = rowFillColor(globalIdx)
 
                                     DrawerAppRow(
                                         app = app,
-                                        fillColor = fillColor,
+                                        accent = BrutalTokens.accentForLetter(letter),
                                         globalIndex = globalIdx,
                                         openSession = openSession,
                                         shouldAnimateEntry = allowInitialStagger &&
@@ -424,18 +483,10 @@ fun AppDrawerOverlay(
     }
 }
 
-private fun rowFillColor(globalIndex: Int): Color {
-    return if (globalIndex % 2 == 0) {
-        BrutalTokens.BackgroundColor
-    } else {
-        BrutalTokens.AccentCycle[(globalIndex / 2) % BrutalTokens.AccentCycle.size]
-    }
-}
-
 @Composable
 private fun DrawerAppRow(
     app: AppInfo,
-    fillColor: Color,
+    accent: Color,
     globalIndex: Int,
     openSession: Int,
     shouldAnimateEntry: Boolean,
@@ -464,7 +515,8 @@ private fun DrawerAppRow(
     BrutalPressBox(
         onClick = onClick,
         onLongClick = onLongClick,
-        fillColor = fillColor,
+        fillColor = BrutalTokens.CardColor,
+        pressedFillColor = accent,
         minHeight = BrutalTokens.MinRowHeight,
         contentAlignment = Alignment.CenterStart,
         modifier = modifier
@@ -476,16 +528,39 @@ private fun DrawerAppRow(
                 alpha = p.coerceIn(0f, 1f)
             }
     ) {
-        Text(
-            text = app.label.uppercase(),
-            style = MaterialTheme.typography.titleMedium,
-            color = BrutalTokens.BorderAndTextColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-        )
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(14.dp)
+                    .fillMaxHeight()
+                    .background(accent)
+            )
+            Box(
+                modifier = Modifier
+                    .width(3.dp)
+                    .fillMaxHeight()
+                    .background(BrutalTokens.BorderAndTextColor)
+            )
+            Text(
+                text = app.label.uppercase(),
+                style = MaterialTheme.typography.titleLarge,
+                color = BrutalTokens.BorderAndTextColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 14.dp)
+            )
+            Text(
+                text = "\u2192",
+                style = MaterialTheme.typography.titleLarge,
+                color = BrutalTokens.BorderAndTextColor,
+                modifier = Modifier.padding(end = 14.dp)
+            )
+        }
     }
 }
 
@@ -495,24 +570,47 @@ private fun BrutalSearchField(
     onQueryChange: (String) -> Unit,
     onSubmit: () -> Unit
 ) {
+    var focused by remember { mutableStateOf(false) }
+    val focusProgress by animateFloatAsState(
+        targetValue = if (focused) 1f else 0f,
+        animationSpec = tween(durationMillis = 140),
+        label = "searchFocus"
+    )
+    val fill = lerp(BrutalTokens.CardColor, BrutalTokens.AccentYellow, focusProgress)
+
     BrutalSurface(
         modifier = Modifier.fillMaxWidth(),
-        fillColor = BrutalTokens.BackgroundColor
+        fillColor = fill
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp)
-                .padding(horizontal = 14.dp),
+                .height(56.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .background(BrutalTokens.BorderAndTextColor)
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "FIND",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = BrutalTokens.InverseTextColor
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
             Box(
                 modifier = Modifier.weight(1f),
                 contentAlignment = Alignment.CenterStart
             ) {
                 if (query.isEmpty()) {
                     Text(
-                        text = "SEARCH APPS...",
+                        text = "TYPE TO SEARCH",
                         style = MaterialTheme.typography.titleMedium,
                         color = BrutalTokens.BorderAndTextColor.copy(alpha = 0.45f)
                     )
@@ -530,7 +628,9 @@ private fun BrutalSearchField(
                         onGo = { onSubmit() },
                         onDone = { onSubmit() }
                     ),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { focused = it.isFocused }
                 )
             }
 
@@ -541,7 +641,7 @@ private fun BrutalSearchField(
                         .background(BrutalTokens.AccentPink)
                         .border(2.dp, BrutalTokens.BorderAndTextColor)
                         .clickable { onQueryChange("") }
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Text(
                         text = "X",
@@ -550,6 +650,8 @@ private fun BrutalSearchField(
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.width(12.dp))
         }
     }
 }
@@ -563,10 +665,20 @@ private fun AppActionMenuOverlay(
     onUninstall: () -> Unit,
     onToggleHide: () -> Unit
 ) {
+    val enter = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        enter.animateTo(
+            targetValue = 1f,
+            animationSpec = spring(dampingRatio = 0.62f, stiffness = 520f)
+        )
+    }
+    val accent = BrutalTokens.accentForLetter(app.sectionLetter)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(BrutalTokens.BackgroundColor)
+            .dotGrid()
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -576,58 +688,81 @@ private fun AppActionMenuOverlay(
         contentAlignment = Alignment.Center
     ) {
         BrutalSurface(
-            modifier = Modifier.fillMaxWidth(),
-            fillColor = BrutalTokens.BackgroundColor
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer {
+                    val p = enter.value
+                    scaleX = 0.88f + 0.12f * p
+                    scaleY = 0.88f + 0.12f * p
+                    translationY = (1f - p) * 48f
+                    alpha = p.coerceIn(0f, 1f)
+                },
+            shadowOffset = 7.dp
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = app.label.uppercase(),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = BrutalTokens.BorderAndTextColor,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                BrutalButton(
-                    text = "APP INFO",
-                    fillColor = BrutalTokens.AccentYellow,
-                    onClick = onAppInfo,
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
-                )
-
-                BrutalButton(
-                    text = "UNINSTALL",
-                    fillColor = BrutalTokens.AccentPink,
-                    onClick = onUninstall,
+                        .background(accent)
+                        .padding(horizontal = 18.dp, vertical = 16.dp)
+                ) {
+                    Text(
+                        text = app.label.uppercase(),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = BrutalTokens.BorderAndTextColor,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .height(3.dp)
+                        .background(BrutalTokens.BorderAndTextColor)
                 )
 
-                BrutalButton(
-                    text = if (isHiddenView) "UNHIDE" else "HIDE",
-                    fillColor = BrutalTokens.AccentBlue,
-                    onClick = onToggleHide,
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
-                )
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    BrutalButton(
+                        text = "APP INFO",
+                        fillColor = BrutalTokens.AccentYellow,
+                        onClick = onAppInfo,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                    )
 
-                BrutalButton(
-                    text = "CANCEL",
-                    fillColor = BrutalTokens.BackgroundColor,
-                    onClick = onDismiss,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp)
-                )
+                    BrutalButton(
+                        text = "UNINSTALL",
+                        fillColor = BrutalTokens.AccentPink,
+                        onClick = onUninstall,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                    )
+
+                    BrutalButton(
+                        text = if (isHiddenView) "UNHIDE" else "HIDE",
+                        fillColor = BrutalTokens.AccentBlue,
+                        onClick = onToggleHide,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                    )
+
+                    BrutalButton(
+                        text = "CANCEL",
+                        fillColor = BrutalTokens.BackgroundColor,
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                    )
+                }
             }
         }
     }

@@ -35,7 +35,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val bgInt = Color.parseColor("#F4EFE6")
+        val bgInt = Color.parseColor("#FFF4DA")
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(bgInt, bgInt),
             navigationBarStyle = SystemBarStyle.light(bgInt, bgInt)

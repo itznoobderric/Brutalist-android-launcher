@@ -2,58 +2,71 @@ package com.brutallauncher.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.googlefonts.Font as GoogleTextFont
-import androidx.compose.ui.text.googlefonts.GoogleFont
 import androidx.compose.ui.unit.sp
 import com.brutallauncher.R
 
-private val googleFontProvider = GoogleFont.Provider(
-    providerAuthority = "com.google.android.gms.fonts",
-    providerPackage = "com.google.android.gms",
-    certificates = R.array.com_google_android_gms_fonts_certs
-)
-
-private val archivoBlackFont = GoogleFont("Archivo Black")
-
+// Fonts are bundled inside the app (res/font), so they always load,
+// even on phones without Google Play Services.
 val BrutalDisplayFontFamily: FontFamily = FontFamily(
-    GoogleTextFont(
-        googleFont = archivoBlackFont,
-        fontProvider = googleFontProvider,
-        weight = FontWeight.Black
-    ),
-    Font(
-        familyName = DeviceFontFamilyName("sans-serif"),
-        weight = FontWeight.Black
-    )
+    Font(R.font.archivo_black, FontWeight.Black)
 )
 
-val BrutalMonoFontFamily: FontFamily = FontFamily.Monospace
+val BrutalMonoFontFamily: FontFamily = FontFamily(
+    Font(R.font.space_mono_regular, FontWeight.Normal),
+    Font(R.font.space_mono_bold, FontWeight.Bold)
+)
 
 val BrutalTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = BrutalDisplayFontFamily,
         fontWeight = FontWeight.Black,
-        fontSize = 68.sp,
-        lineHeight = 72.sp,
-        letterSpacing = (-1.5).sp
+        fontSize = 72.sp,
+        lineHeight = 76.sp,
+        letterSpacing = (-2).sp
+    ),
+    displayMedium = TextStyle(
+        fontFamily = BrutalDisplayFontFamily,
+        fontWeight = FontWeight.Black,
+        fontSize = 36.sp,
+        lineHeight = 40.sp,
+        letterSpacing = (-0.5).sp
+    ),
+    headlineLarge = TextStyle(
+        fontFamily = BrutalDisplayFontFamily,
+        fontWeight = FontWeight.Black,
+        fontSize = 40.sp,
+        lineHeight = 44.sp,
+        letterSpacing = (-0.5).sp
     ),
     headlineMedium = TextStyle(
         fontFamily = BrutalDisplayFontFamily,
         fontWeight = FontWeight.Black,
         fontSize = 24.sp,
         lineHeight = 28.sp,
-        letterSpacing = 1.sp
+        letterSpacing = 0.5.sp
+    ),
+    titleLarge = TextStyle(
+        fontFamily = BrutalMonoFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 18.sp,
+        lineHeight = 22.sp,
+        letterSpacing = 0.2.sp
     ),
     titleMedium = TextStyle(
         fontFamily = BrutalMonoFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 16.sp,
+        fontSize = 15.sp,
         lineHeight = 20.sp,
-        letterSpacing = 0.8.sp
+        letterSpacing = 0.6.sp
+    ),
+    bodyLarge = TextStyle(
+        fontFamily = BrutalMonoFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 15.sp,
+        lineHeight = 20.sp
     ),
     labelLarge = TextStyle(
         fontFamily = BrutalDisplayFontFamily,
@@ -67,6 +80,13 @@ val BrutalTypography = Typography(
         fontWeight = FontWeight.Bold,
         fontSize = 12.sp,
         lineHeight = 16.sp,
+        letterSpacing = 0.8.sp
+    ),
+    labelSmall = TextStyle(
+        fontFamily = BrutalMonoFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 10.sp,
+        lineHeight = 14.sp,
         letterSpacing = 0.8.sp
     )
 )

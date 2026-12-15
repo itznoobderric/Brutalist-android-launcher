@@ -13,7 +13,7 @@ private val BrutalColorScheme = lightColorScheme(
     onTertiary = BrutalTokens.BorderAndTextColor,
     background = BrutalTokens.BackgroundColor,
     onBackground = BrutalTokens.BorderAndTextColor,
-    surface = BrutalTokens.BackgroundColor,
+    surface = BrutalTokens.CardColor,
     onSurface = BrutalTokens.BorderAndTextColor
 )
 
